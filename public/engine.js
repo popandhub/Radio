@@ -1,5 +1,6 @@
-// Motor de RADIO: busca y reproduce música real vía InnerTube (youtubei.js).
-// Esto corre en el WebView del celular, con la red real del dispositivo.
+// Motor de RADIO: busca y reproduce musica real via InnerTube (youtubei.js).
+// Los nombres de campo de abajo estan confirmados contra el codigo fuente de la libreria
+// (MusicResponsiveListItem, MusicTwoRowItem, Thumbnail, Text), no adivinados.
 import Innertube from './vendor/youtubei.browser.js';
 
 let yt = null;
@@ -9,58 +10,62 @@ export function initEngine(onStatus) {
   if (!initPromise) {
     initPromise = Innertube.create({ generate_session_locally: true })
       .then(client => { yt = client; onStatus?.('ready'); return client; })
-      .catch(err => { onStatus?.('error', err); throw err; });
+      .catch(err => { initPromise = null; onStatus?.('error', err); throw err; });
   }
   return initPromise;
 }
 
-// Busca canciones para una estación (género o artista) y devuelve una lista
-// liviana [{id, title, artist, thumb}] lista para reproducir al azar.
+function toText(v) {
+  if (v == null) return '';
+  if (typeof v === 'string') return v;
+  try { return String(v); } catch { return ''; }
+}
+
+function namesFrom(list) {
+  return (list || []).map(a => a?.name).filter(Boolean).join(', ');
+}
+
+// Busca canciones para una estacion (genero o artista).
+// Devuelve [{id, title, artist, thumb}]
 export async function searchStation(query) {
   if (!yt) await initEngine();
   const results = await yt.music.search(query, { type: 'song' });
+  const shelf = results?.songs || results?.videos;
+  const rows = shelf?.contents ?? [];
   const items = [];
-  const sections = results?.contents ?? [];
-  for (const section of sections) {
-    const contents = section?.contents ?? section?.item?.contents ?? [];
-    for (const item of contents) {
-      const id = item?.id || item?.video_id;
-      if (!id) continue;
-      items.push({
-        id,
-        title: item?.title?.text ?? item?.title ?? 'Sin título',
-        artist: item?.artists?.map(a => a.name).join(', ') || item?.author?.name || '',
-        thumb: item?.thumbnail?.contents?.[0]?.url || item?.thumbnails?.[0]?.url || null,
-      });
-    }
+  for (const item of rows) {
+    if (!item?.id) continue;
+    items.push({
+      id: item.id,
+      title: toText(item.title) || 'Sin título',
+      artist: namesFrom(item.artists) || item.author?.name || '',
+      thumb: item.thumbnails?.[item.thumbnails.length - 1]?.url || null,
+    });
   }
   return items;
 }
 
-// Busca álbumes para Discovery (uno al azar por género) y devuelve sus temas.
+// Busca un album al azar para una consulta de genero y devuelve sus temas.
 export async function searchAlbum(query) {
   if (!yt) await initEngine();
   const results = await yt.music.search(query, { type: 'album' });
+  const rows = results?.albums?.contents ?? [];
   const albums = [];
-  for (const section of results?.contents ?? []) {
-    const contents = section?.contents ?? [];
-    for (const item of contents) {
-      const id = item?.id;
-      if (!id) continue;
-      albums.push({
-        id,
-        title: item?.title?.text ?? item?.title ?? 'Sin título',
-        artist: item?.artists?.map(a => a.name).join(', ') || '',
-        thumb: item?.thumbnail?.contents?.[0]?.url || null,
-      });
-    }
+  for (const item of rows) {
+    if (!item?.id) continue;
+    albums.push({
+      id: item.id,
+      title: toText(item.title) || 'Sin título',
+      artist: namesFrom(item.artists) || item.author?.name || '',
+      thumb: item.thumbnail?.[item.thumbnail.length - 1]?.url || null,
+    });
   }
   if (!albums.length) return null;
   const pick = albums[Math.floor(Math.random() * albums.length)];
   const album = await yt.music.getAlbum(pick.id);
   const tracks = (album?.contents ?? [])
-    .map(t => ({ id: t?.id, title: t?.title?.text ?? t?.title, artist: pick.artist }))
-    .filter(t => t.id);
+    .filter(t => t?.id)
+    .map(t => ({ id: t.id, title: toText(t.title) || 'Sin título', artist: namesFrom(t.artists) || pick.artist }));
   return { ...pick, tracks };
 }
 
