@@ -1,0 +1,15 @@
+{
+  "name": "radio-fede",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "echo 'sitio estatico, nada que compilar'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2"
+  }
+}

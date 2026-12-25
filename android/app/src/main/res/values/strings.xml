@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RADIO</string>
+    <string name="title_activity_main">RADIO</string>
+    <string name="package_name">com.fede.radio</string>
+    <string name="custom_url_scheme">com.fede.radio</string>
+</resources>

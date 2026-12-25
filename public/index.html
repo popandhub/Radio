@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>RADIO — mockup</title>
+<meta name="claude:search" content="Mockup de la app RADIO en modo oscuro: esferas de gradiente que se mueven y cambian de color solas, tipografia clara, controles simples de pausa, anterior y siguiente. Deslizar para cambiar entre estaciones de radio por genero o artista como Jazz, Clasica, Indie, Madonna, Electronica y Rock.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#121214; --card:#1c1c1f; --ink:#f3f2f0; --ink-dim:#9b9ba3;
+  --c1:#f7c948; --c2:#ef4136; --c3:#ff8a5c;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;margin:0;}
+body{
+  font-family:'Inter',sans-serif;color:var(--ink);background:var(--bg);
+  transition:background-color .8s ease;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  display:flex;justify-content:center;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10;}
+.phone{width:100%;max-width:400px;min-height:100svh;display:flex;flex-direction:column;padding:20px 22px 0;}
+
+.head{display:flex;justify-content:space-between;align-items:flex-start;}
+.head h1{font-family:'Sora',sans-serif;font-weight:700;font-size:25px;margin:0;letter-spacing:-.01em;}
+.head .sub{font-family:'Sora',sans-serif;font-weight:600;font-size:15px;color:var(--ink);opacity:.85;margin-top:3px;}
+.head .artist{font-size:13px;color:var(--ink-dim);margin-top:4px;}
+.chev{font-size:18px;color:var(--ink-dim);}
+
+.blobwrap{flex:1;display:flex;align-items:center;justify-content:center;position:relative;touch-action:pan-y;}
+.blob{width:70%;max-width:260px;aspect-ratio:1;border-radius:50%;filter:blur(1px);position:absolute;
+  background:radial-gradient(circle at 35% 30%, var(--c1), var(--c2) 60%, transparent 100%);
+  animation:drift 9s ease-in-out infinite, hue 16s linear infinite;}
+.blob.b2{width:46%;max-width:170px;opacity:.75;filter:blur(3px);
+  background:radial-gradient(circle at 60% 40%, var(--c3), var(--c1) 55%, transparent 100%);
+  animation:drift2 7s ease-in-out infinite, hue 16s linear infinite reverse;}
+@keyframes drift{
+  0%,100%{transform:translate(-18%,-10%) scale(1);}
+  33%{transform:translate(14%,8%) scale(1.08);}
+  66%{transform:translate(-6%,16%) scale(.95);}
+}
+@keyframes drift2{
+  0%,100%{transform:translate(20%,14%) scale(1);}
+  50%{transform:translate(-14%,-10%) scale(1.1);}
+}
+@keyframes hue{from{filter:blur(1px) hue-rotate(0deg);}to{filter:blur(1px) hue-rotate(360deg);}}
+.hint{position:absolute;bottom:-6px;left:0;right:0;text-align:center;font-size:12px;color:var(--ink-dim);z-index:2;}
+
+.scrub{margin-top:18px;}
+.bar{height:3px;border-radius:2px;background:#3a3a3e;position:relative;overflow:hidden;}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:38%;background:var(--ink);border-radius:2px;}
+.times{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-dim);margin-top:6px;}
+
+.controls{display:flex;justify-content:center;align-items:center;gap:26px;margin:22px 0 18px;}
+.controls button{width:52px;height:52px;border-radius:50%;border:none;background:var(--card);color:var(--ink);font-size:18px;}
+.controls button.main{width:62px;height:62px;background:var(--ink);color:var(--bg);font-size:20px;}
+
+.strip{display:flex;gap:10px;overflow-x:auto;padding:4px 0 18px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;}
+.strip::-webkit-scrollbar{display:none;}
+.chip{scroll-snap-align:center;flex:0 0 auto;font-family:'Sora',sans-serif;font-weight:600;font-size:13px;padding:9px 16px;border-radius:20px;background:var(--card);color:var(--ink-dim);}
+.chip.active{color:var(--bg);}
+
+.ruler{height:34px;display:flex;align-items:flex-end;gap:5px;justify-content:center;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));opacity:.45;}
+.ruler i{width:1.5px;background:var(--ink-dim);height:10px;}
+.ruler i:nth-child(5n){height:18px;}
+</style>
+</head>
+<body>
+<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Mockup oscuro de la pantalla de reproduccion de RADIO, con esferas de gradiente en movimiento que cambian de color.</h2>
+<div class="phone">
+  <div class="head">
+    <div>
+      <h1 id="stationName">Jazz</h1>
+      <div class="sub" id="trackName">In a Sentimental Mood</div>
+      <div class="artist" id="artistName">Duke Ellington &amp; John Coltrane</div>
+    </div>
+    <div class="chev">⌄</div>
+  </div>
+
+  <div class="blobwrap">
+    <div class="blob b2" id="blob2"></div>
+    <div class="blob" id="blob"></div>
+    <div class="hint">deslizá para cambiar de estación</div>
+  </div>
+
+  <div class="scrub">
+    <div class="bar"><i></i></div>
+    <div class="times"><span>01:12</span><span>03:40</span></div>
+  </div>
+
+  <div class="controls">
+    <button aria-label="Anterior">⏮</button>
+    <button class="main" id="playBtn" aria-label="Pausa">❚❚</button>
+    <button aria-label="Siguiente">⏭</button>
+  </div>
+
+  <div class="strip" id="strip">
+    <div class="chip" data-c1="#7fc47a" data-c2="#2f8f5b" data-c3="#b7e08f" data-track="Mood Ring" data-artist="Mac DeMarco" data-s="Indie">Indie</div>
+    <div class="chip active" data-c1="#f7c948" data-c2="#ef4136" data-c3="#ff8a5c" data-track="In a Sentimental Mood" data-artist="Duke Ellington &amp; John Coltrane" data-s="Jazz">Jazz</div>
+    <div class="chip" data-c1="#e6e2d8" data-c2="#9b9488" data-c3="#c9c3b6" data-track="Clair de Lune" data-artist="Claude Debussy" data-s="Clásica">Clásica</div>
+    <div class="chip" data-c1="#f6a6c1" data-c2="#b5546f" data-c3="#ffd3e3" data-track="Frozen" data-artist="Madonna" data-s="Madonna">Madonna</div>
+    <div class="chip" data-c1="#7ecbe0" data-c2="#3a6ea6" data-c3="#b2e8f5" data-track="Weightless" data-artist="Marconi Union" data-s="Electrónica">Electrónica</div>
+    <div class="chip" data-c1="#f0a35a" data-c2="#a6472f" data-c3="#ffc98a" data-track="Cielo del 63" data-artist="Spinetta" data-s="Rock">Rock</div>
+  </div>
+
+  <div class="ruler" id="ruler"></div>
+</div>
+<script>
+const ruler=document.getElementById('ruler');
+for(let i=0;i<40;i++){const t=document.createElement('i');ruler.appendChild(t);}
+
+const strip=document.getElementById('strip');
+strip.addEventListener('click', e=>{
+  const chip=e.target.closest('.chip');
+  if(!chip) return;
+  strip.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  chip.classList.add('active');
+  document.documentElement.style.setProperty('--c1', chip.dataset.c1);
+  document.documentElement.style.setProperty('--c2', chip.dataset.c2);
+  document.documentElement.style.setProperty('--c3', chip.dataset.c3);
+  document.getElementById('stationName').textContent = chip.dataset.s;
+  document.getElementById('trackName').textContent = chip.dataset.track;
+  document.getElementById('artistName').innerHTML = chip.dataset.artist;
+});
+
+let playing=true;
+document.getElementById('playBtn').addEventListener('click', e=>{
+  playing=!playing;
+  e.currentTarget.textContent = playing ? '❚❚' : '▶';
+  const state = playing ? 'running' : 'paused';
+  document.getElementById('blob').style.animationPlayState = state;
+  document.getElementById('blob2').style.animationPlayState = state;
+});
+</script>
+</body>
+</html>

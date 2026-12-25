@@ -1,0 +1,95 @@
+name: android-build
+
+# Builds an installable debug APK for a Capacitor project. Trigger from your machine with:
+#   bash scripts/ci-build.sh <project>
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Change to the app's folder when it is not at the repo root.
+      APP_DIR: .
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install JS dependencies
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          elif [ -f pnpm-lock.yaml ]; then
+            corepack enable && pnpm install --frozen-lockfile
+          elif [ -f yarn.lock ]; then
+            corepack enable && yarn install --immutable
+          else
+            npm install
+          fi
+
+      - name: Build web assets
+        working-directory: ${{ env.APP_DIR }}
+        run: npm run build --if-present
+
+      - name: Add Android platform if missing
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      # The runner image ships an Android SDK with cmdline-tools.
+      # android-actions/setup-android is deliberately not used: it still runs
+      # `sdkmanager tools`, a package Google removed, and fails.
+      - name: Install the SDK platform Capacitor asks for
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          sdk=$(sed -n 's/.*compileSdkVersion *= *\([0-9]\+\).*/\1/p' android/variables.gradle | head -1)
+          sdk=${sdk:-36}
+          echo "compileSdk = $sdk"
+          SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1)
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          # Newer APIs are published as "android-37.0" (minor SDK versions) instead of
+          # "android-37", so accept either name.
+          available=$("$SDKMANAGER" --list 2>/dev/null | grep -o 'platforms;android-[0-9.]*' | sort -u)
+          platform=""
+          for candidate in "platforms;android-$sdk" "platforms;android-$sdk.0"; do
+            if printf '%s\n' "$available" | grep -qx "$candidate"; then platform=$candidate; break; fi
+          done
+          if [ -z "$platform" ]; then
+            echo "No SDK platform published for API $sdk"; exit 1
+          fi
+          echo "Installing $platform"
+          "$SDKMANAGER" --install "$platform" "build-tools;37.0.0" "platform-tools" > /dev/null
+
+      - name: Assemble debug APK
+        working-directory: ${{ env.APP_DIR }}/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: app-debug-apk
+          path: ${{ env.APP_DIR }}/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
