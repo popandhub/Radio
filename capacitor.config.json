@@ -1,5 +1,10 @@
 {
   "appId": "com.fede.radio",
   "appName": "RADIO",
-  "webDir": "public"
+  "webDir": "public",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
 }
