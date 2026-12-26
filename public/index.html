@@ -231,6 +231,16 @@ player.addEventListener('timeupdate', () => {
   document.getElementById('tTotal').textContent = fmtTime(player.duration);
 });
 player.addEventListener('ended', playRandomFromCurrentList);
+player.addEventListener('playing', () => { statusLine.textContent = ''; discoStatusEl().textContent = ''; });
+player.addEventListener('waiting', () => { if (!statusLine.textContent) statusLine.textContent = 'Cargando audio…'; });
+player.addEventListener('error', () => {
+  const codes = { 1: 'ABORTADO', 2: 'RED', 3: 'NO SE PUDO DECODIFICAR', 4: 'FORMATO NO SOPORTADO' };
+  const code = player.error?.code;
+  const msg = 'Error de audio (' + (codes[code] || code || '?') + ')';
+  statusLine.textContent = msg;
+  discoStatusEl().textContent = msg;
+});
+function discoStatusEl() { return document.getElementById('discoStatus'); }
 
 // Pestaña Discovery
 const genresDisco = ['jazz', 'indie music', 'música clásica', 'pop', 'punk rock'];

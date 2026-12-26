@@ -70,10 +70,28 @@ export async function searchAlbum(query) {
 }
 
 // Resuelve la URL de audio reproducible para un video_id.
+// Preferimos explicitamente un formato mp4/AAC (audio puro, sin video) porque
+// es el que mejor soporta el reproductor nativo de Android; si no hay, caemos
+// al elegido automaticamente por la libreria (puede venir en webm/opus).
 export async function resolveStreamUrl(videoId) {
   if (!yt) await initEngine();
   const info = await yt.music.getInfo(videoId);
-  const format = info.chooseFormat({ type: 'audio', quality: 'best' });
+
+  const candidates = (info?.streaming_data?.adaptive_formats ?? [])
+    .filter(f => f.has_audio && !f.has_video);
+
+  let format = candidates
+    .filter(f => (f.mime_type || '').includes('mp4'))
+    .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+
+  if (!format) format = candidates.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+  if (!format) format = info.chooseFormat({ type: 'audio', quality: 'best' });
+
   const url = await format.decipher(yt.session.player);
-  return { url, title: info?.basic_info?.title, artist: info?.basic_info?.author };
+  return {
+    url,
+    mimeType: format.mime_type,
+    title: info?.basic_info?.title,
+    artist: info?.basic_info?.author,
+  };
 }
