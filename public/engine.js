@@ -1,7 +1,15 @@
 // Motor de RADIO: busca y reproduce musica real via InnerTube (youtubei.js).
 // Los nombres de campo de abajo estan confirmados contra el codigo fuente de la libreria
 // (MusicResponsiveListItem, MusicTwoRowItem, Thumbnail, Text), no adivinados.
-import Innertube from './vendor/youtubei.browser.js';
+import Innertube, { Platform } from './vendor/youtubei.browser.js';
+
+// youtubei.js no trae un interprete de JS incorporado para desencriptar las
+// URLs de streaming (ejecuta codigo ofuscado real de YouTube para eso), asi
+// que hay que darle uno nosotros. Documentado en:
+// https://ytjs.dev/guide/getting-started#providing-a-custom-javascript-interpreter
+Platform.shim.eval = async (data) => {
+  return new Function(data.output)();
+};
 
 let yt = null;
 let initPromise = null;
