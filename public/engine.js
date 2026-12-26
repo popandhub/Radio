@@ -95,10 +95,21 @@ export async function resolveStreamUrl(videoId) {
   if (!format) format = candidates.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
   if (!format) format = info.chooseFormat({ type: 'audio', quality: 'best' });
 
-  const url = await format.decipher(yt.session.player);
+  const rawUrl = await format.decipher(yt.session.player);
+
+  // Bajamos el audio nosotros mismos (en vez de dejar que el <audio> lo pida
+  // directo a googlevideo) y se lo damos como blob con su tipo explicito.
+  // Esto evita quisquillosidades del reproductor nativo con streaming directo
+  // cross-origin, a costa de esperar la descarga completa antes de sonar.
+  const res = await fetch(rawUrl);
+  if (!res.ok) throw new Error('La descarga del audio devolvió HTTP ' + res.status);
+  const bytes = await res.blob();
+  const mimeType = format.mime_type || 'audio/mp4';
+  const objectUrl = URL.createObjectURL(new Blob([bytes], { type: mimeType.split(';')[0] }));
+
   return {
-    url,
-    mimeType: format.mime_type,
+    url: objectUrl,
+    mimeType,
     title: info?.basic_info?.title,
     artist: info?.basic_info?.author,
   };
