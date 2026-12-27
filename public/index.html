@@ -269,6 +269,11 @@ async function playRandomFromCurrentList() {
   statusLine.textContent = 'Buscando el audio…';
   try {
     const stream = await resolveStreamUrl(pick.id);
+    if (stream.looksBroken) {
+      statusLine.textContent = 'El desencriptado del audio falló (n/sig roto). Probá otra vez.';
+      return;
+    }
+    lastStreamInfo = stream;
     setPlayerSrc(stream.url);
     await player.play();
     setPlayingIcon(true);

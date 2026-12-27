@@ -95,21 +95,21 @@ export async function resolveStreamUrl(videoId) {
   if (!format) format = candidates.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
   if (!format) format = info.chooseFormat({ type: 'audio', quality: 'best' });
 
-  const rawUrl = await format.decipher(yt.session.player);
+  const url = await format.decipher(yt.session.player);
 
-  // Bajamos el audio nosotros mismos (en vez de dejar que el <audio> lo pida
-  // directo a googlevideo) y se lo damos como blob con su tipo explicito.
-  // Esto evita quisquillosidades del reproductor nativo con streaming directo
-  // cross-origin, a costa de esperar la descarga completa antes de sonar.
-  const res = await fetch(rawUrl);
-  if (!res.ok) throw new Error('La descarga del audio devolvió HTTP ' + res.status);
-  const bytes = await res.blob();
-  const mimeType = format.mime_type || 'audio/mp4';
-  const objectUrl = URL.createObjectURL(new Blob([bytes], { type: mimeType.split(';')[0] }));
+  // Diagnostico: CapacitorHttp tiene bugs conocidos con datos binarios
+  // grandes, asi que NO bajamos el audio nosotros (eso fallaba). Dejamos
+  // que el <audio> cargue la URL de streaming directo, como hace cualquier
+  // reproductor web normal. Si el deciphering salio mal, la URL de n/sig
+  // suele contener el literal "enhanced_except_" (lo marca la propia
+  // libreria): lo chequeamos para distinguir "URL rota" de "no carga".
+  const looksBroken = url.includes('enhanced_except_');
 
   return {
-    url: objectUrl,
-    mimeType,
+    url,
+    looksBroken,
+    mimeType: format.mime_type,
+    itag: format.itag,
     title: info?.basic_info?.title,
     artist: info?.basic_info?.author,
   };
