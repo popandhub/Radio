@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "echo 'nada que compilar'",
     "start": "node server.js"
   },
   "dependencies": {
