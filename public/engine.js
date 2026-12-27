@@ -1,116 +1,28 @@
-// Motor de RADIO: busca y reproduce musica real via InnerTube (youtubei.js).
-// Los nombres de campo de abajo estan confirmados contra el codigo fuente de la libreria
-// (MusicResponsiveListItem, MusicTwoRowItem, Thumbnail, Text), no adivinados.
-import Innertube, { Platform } from './vendor/youtubei.browser.js';
+// Motor de RADIO (v2): ya no corre youtubei.js adentro del WebView (no esta
+// soportado por la propia libreria sin un proxy). Le habla en cambio a
+// nuestro servidor proxy, que hace el trabajo pesado del lado del servidor.
+const BASE_URL = 'https://radio-1-5bof.onrender.com';
 
-// youtubei.js no trae un interprete de JS incorporado para desencriptar las
-// URLs de streaming (ejecuta codigo ofuscado real de YouTube para eso), asi
-// que hay que darle uno nosotros. Documentado en:
-// https://ytjs.dev/guide/getting-started#providing-a-custom-javascript-interpreter
-Platform.shim.eval = async (data) => {
-  return new Function(data.output)();
-};
-
-let yt = null;
-let initPromise = null;
-
-export function initEngine(onStatus) {
-  if (!initPromise) {
-    initPromise = Innertube.create({ generate_session_locally: true })
-      .then(client => { yt = client; onStatus?.('ready'); return client; })
-      .catch(err => { initPromise = null; onStatus?.('error', err); throw err; });
-  }
-  return initPromise;
+export async function initEngine() {
+  // Se mantiene por compatibilidad con quien la llama; ya no hace falta
+  // inicializar nada del lado del cliente.
+  return true;
 }
 
-function toText(v) {
-  if (v == null) return '';
-  if (typeof v === 'string') return v;
-  try { return String(v); } catch { return ''; }
-}
-
-function namesFrom(list) {
-  return (list || []).map(a => a?.name).filter(Boolean).join(', ');
-}
-
-// Busca canciones para una estacion (genero o artista).
-// Devuelve [{id, title, artist, thumb}]
 export async function searchStation(query) {
-  if (!yt) await initEngine();
-  const results = await yt.music.search(query, { type: 'song' });
-  const shelf = results?.songs || results?.videos;
-  const rows = shelf?.contents ?? [];
-  const items = [];
-  for (const item of rows) {
-    if (!item?.id) continue;
-    items.push({
-      id: item.id,
-      title: toText(item.title) || 'Sin título',
-      artist: namesFrom(item.artists) || item.author?.name || '',
-      thumb: item.thumbnails?.[item.thumbnails.length - 1]?.url || null,
-    });
-  }
-  return items;
+  const res = await fetch(`${BASE_URL}/search?q=${encodeURIComponent(query)}`);
+  if (!res.ok) throw new Error('El proxy devolvió HTTP ' + res.status);
+  const data = await res.json();
+  return data.items || [];
 }
 
-// Busca un album al azar para una consulta de genero y devuelve sus temas.
 export async function searchAlbum(query) {
-  if (!yt) await initEngine();
-  const results = await yt.music.search(query, { type: 'album' });
-  const rows = results?.albums?.contents ?? [];
-  const albums = [];
-  for (const item of rows) {
-    if (!item?.id) continue;
-    albums.push({
-      id: item.id,
-      title: toText(item.title) || 'Sin título',
-      artist: namesFrom(item.artists) || item.author?.name || '',
-      thumb: item.thumbnail?.[item.thumbnail.length - 1]?.url || null,
-    });
-  }
-  if (!albums.length) return null;
-  const pick = albums[Math.floor(Math.random() * albums.length)];
-  const album = await yt.music.getAlbum(pick.id);
-  const tracks = (album?.contents ?? [])
-    .filter(t => t?.id)
-    .map(t => ({ id: t.id, title: toText(t.title) || 'Sin título', artist: namesFrom(t.artists) || pick.artist }));
-  return { ...pick, tracks };
+  const res = await fetch(`${BASE_URL}/album?q=${encodeURIComponent(query)}`);
+  if (!res.ok) throw new Error('El proxy devolvió HTTP ' + res.status);
+  return res.json();
 }
 
-// Resuelve la URL de audio reproducible para un video_id.
-// Preferimos explicitamente un formato mp4/AAC (audio puro, sin video) porque
-// es el que mejor soporta el reproductor nativo de Android; si no hay, caemos
-// al elegido automaticamente por la libreria (puede venir en webm/opus).
 export async function resolveStreamUrl(videoId) {
-  if (!yt) await initEngine();
-  const info = await yt.music.getInfo(videoId);
-
-  const candidates = (info?.streaming_data?.adaptive_formats ?? [])
-    .filter(f => f.has_audio && !f.has_video);
-
-  let format = candidates
-    .filter(f => (f.mime_type || '').includes('mp4'))
-    .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
-
-  if (!format) format = candidates.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
-  if (!format) format = info.chooseFormat({ type: 'audio', quality: 'best' });
-
-  const url = await format.decipher(yt.session.player);
-
-  // Diagnostico: CapacitorHttp tiene bugs conocidos con datos binarios
-  // grandes, asi que NO bajamos el audio nosotros (eso fallaba). Dejamos
-  // que el <audio> cargue la URL de streaming directo, como hace cualquier
-  // reproductor web normal. Si el deciphering salio mal, la URL de n/sig
-  // suele contener el literal "enhanced_except_" (lo marca la propia
-  // libreria): lo chequeamos para distinguir "URL rota" de "no carga".
-  const looksBroken = url.includes('enhanced_except_');
-
-  return {
-    url,
-    looksBroken,
-    mimeType: format.mime_type,
-    itag: format.itag,
-    title: info?.basic_info?.title,
-    artist: info?.basic_info?.author,
-  };
+  // El audio se sirve directo desde el proxy, ya resuelto y retransmitido.
+  return { url: `${BASE_URL}/stream/${videoId}` };
 }

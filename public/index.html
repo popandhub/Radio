@@ -245,7 +245,7 @@ async function playFromStation(chip, { forceReload = false } = {}) {
   document.documentElement.style.setProperty('--c2', chip.dataset.c2);
   document.documentElement.style.setProperty('--c3', chip.dataset.c3);
   document.getElementById('stationName').textContent = chip.dataset.s;
-  statusLine.textContent = 'Conectando con YouTube Music…';
+  statusLine.textContent = 'Conectando (puede tardar ~30s si el servidor estaba dormido)…';
 
   try {
     if (forceReload || !stationCache[query]) {
@@ -400,7 +400,7 @@ document.getElementById('discoCover').addEventListener('click', async () => {
 
 // Arranque: conecta el motor y pone una estación sonando sola, con un tema al azar.
 (async () => {
-  statusLine.textContent = 'Conectando con YouTube Music…';
+  statusLine.textContent = 'Conectando (puede tardar ~30s si el servidor estaba dormido)…';
   try {
     await initEngine();
     const defaultChip = strip.querySelector('.chip.active');
